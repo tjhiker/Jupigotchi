@@ -1,7 +1,7 @@
 # Jupigotchi Phase 1 — Hardware Test Code Design
 
 Date: 2026-06-06
-Status: Ready for implementation planning
+Status: **SUPERSEDED 2026-06-06** — Phase 1 is bypassed; we are going directly to Phase 2 gameplay.  This document is retained as the architectural reference for the shared modules (`jupi_pins.h`, `jupi_display.h`, `jupi_leds.h`, `jupi_buttons.h`, `jupi_eeprom.h`, `jupi_anim.h`, `jupi_visuals.h`) and the bitmap pipeline, all of which Phase 2 reuses.  See `Jupigotchi.md` for the active scope (no Bored mood, no Look-Up action frame).
 Source spec: [`Jupigotchi.md`](../../../Jupigotchi.md)
 
 ## Goal
