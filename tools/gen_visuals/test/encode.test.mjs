@@ -67,7 +67,11 @@ test('emitHeader produces a string containing all expected symbol names', () => 
     'happy_frames', 'sad_frames',
     'hack_frames', 'patch_frames', 'train_frames',
     'mini_juppy',
+    'HAPPY_FRAME_W', 'HAPPY_FRAME_H',
   ]) {
     assert.ok(text.includes(sym), `missing symbol ${sym}`);
+  }
+  for (const removed of ['bored_frames', 'hatch_frames', 'egg_bounce', 'hatch_sequence_frame']) {
+    assert.ok(!text.includes(removed), `unexpected symbol ${removed}`);
   }
 });

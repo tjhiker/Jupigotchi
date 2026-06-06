@@ -1,5 +1,6 @@
 import { encodeXBMP, encodeRegion } from './encode.mjs';
 import { MINI_W, MINI_H } from './frames/mini.mjs';
+import { COMPACT_W, COMPACT_H } from './character.mjs';
 
 function hexByte(b) { return '0x' + b.toString(16).padStart(2, '0'); }
 
@@ -30,20 +31,25 @@ export function emitHeader({ moods, interactions, miniBitmap }) {
   out.push('#pragma once');
   out.push('#include <Arduino.h>');
   out.push('');
-  out.push('// All bitmaps are 32x32, packed for U8g2 drawXBMP (LSB = leftmost).');
-  out.push('// One frame = 4 bytes/row * 32 rows = 128 bytes.');
+  out.push('// Mood frames are 32x32 (128 bytes each).  Interaction frames are 64x32 (256 bytes each).');
+  out.push(`#define HAPPY_FRAME_W ${COMPACT_W}`);
+  out.push(`#define HAPPY_FRAME_H ${COMPACT_H}`);
+  out.push(`#define INTERACTION_FRAME_W 64`);
+  out.push(`#define INTERACTION_FRAME_H 32`);
   out.push('');
 
-  out.push(emitArray2D('happy_frames',  moods.happy.map((b) => encodeXBMP(b)), 128));
+  const moodBytesPerFrame = (COMPACT_W * COMPACT_H) / 8;  // 128
+  out.push(emitArray2D('happy_frames', moods.happy.map((b) => encodeXBMP(b)), moodBytesPerFrame));
   out.push('');
-  out.push(emitArray2D('sad_frames',    moods.sad.map((b) => encodeXBMP(b)), 128));
+  out.push(emitArray2D('sad_frames',   moods.sad.map((b) => encodeXBMP(b)),   moodBytesPerFrame));
   out.push('');
-  out.push(emitArray2D('hack_frames',   interactions.hacking.map((b) => encodeXBMP(b)), 256));
+  out.push(emitArray2D('hack_frames',  interactions.hacking.map((b) => encodeXBMP(b)), 256));
   out.push('');
-  out.push(emitArray2D('patch_frames',  interactions.patching.map((b) => encodeXBMP(b)), 256));
+  out.push(emitArray2D('patch_frames', interactions.patching.map((b) => encodeXBMP(b)), 256));
   out.push('');
-  out.push(emitArray2D('train_frames',  interactions.training.map((b) => encodeXBMP(b)), 256));
+  out.push(emitArray2D('train_frames', interactions.training.map((b) => encodeXBMP(b)), 256));
   out.push('');
+
   const miniBytes = encodeRegion(miniBitmap, 0, 0, MINI_W, MINI_H);
   out.push(`const uint8_t mini_juppy[${miniBytes.length}] PROGMEM = {`);
   out.push(bytesToCArrayBody(miniBytes));
