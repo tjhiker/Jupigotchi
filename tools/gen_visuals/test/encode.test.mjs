@@ -37,3 +37,31 @@ test('encodeRegion packs an arbitrary WxH window', () => {
   assert.equal(out.length, 24);
   assert.ok(out.every((v) => v === 0xff));
 });
+
+import { emitHeader } from '../src/emit.mjs';
+import { happy, bored, sad } from '../src/frames/moods.mjs';
+import { hacking, patching, training } from '../src/frames/interactions.mjs';
+import { eggBounce, hatch } from '../src/frames/hatch.mjs';
+import { miniJuppy } from '../src/frames/mini.mjs';
+
+test('emitHeader produces a string containing all expected symbol names', () => {
+  const text = emitHeader({
+    moods: { happy: happy.map((f) => f()), bored: bored.map((f) => f()), sad: sad.map((f) => f()) },
+    interactions: {
+      hacking: hacking.map((f) => f()),
+      patching: patching.map((f) => f()),
+      training: training.map((f) => f()),
+    },
+    hatchFrames: hatch.slice(0, 3).map((f) => f()),
+    eggBounceFrames: eggBounce.map((f) => f()),
+    miniBitmap: miniJuppy(),
+  });
+  for (const sym of [
+    'happy_frames', 'bored_frames', 'sad_frames',
+    'hack_frames', 'patch_frames', 'train_frames',
+    'hatch_frames', 'egg_bounce', 'mini_juppy',
+    'hatch_sequence_frame',
+  ]) {
+    assert.ok(text.includes(sym), `missing symbol ${sym}`);
+  }
+});
