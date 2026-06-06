@@ -73,6 +73,10 @@ static const uint8_t* mood_frame_ptr(MoodId m, uint8_t idx) {
 inline void transition(AppState s) {
   g_appState = s;
   g_stateEntryMs = millis();
+  if (s == STATE_MENU) {
+    g_menuIdx = 0;
+    g_menuLastInputMs = millis();
+  }
 }
 
 inline uint32_t state_elapsed() { return millis() - g_stateEntryMs; }
@@ -110,6 +114,26 @@ void loop() {
   }
 }
 
+// ---- Menu state ----
+
+constexpr uint8_t MENU_COUNT = 6;
+static const char* const MENU_LABELS[MENU_COUNT] = {
+  "TRAIN", "HACK", "PATCH", "STATUS", "SLEEP", "RESET"
+};
+
+static uint8_t  g_menuIdx         = 0;
+static uint32_t g_menuLastInputMs = 0;
+static uint8_t  g_needAmount      = 0;
+
+// Forward declarations for state transitions used by tick_menu.
+// Real implementations land in Tasks 14 and 17; provide minimal stubs here so
+// the file still compiles.
+static void start_interaction(uint8_t kind);
+static void enter_sleep();
+
+static void start_interaction(uint8_t kind) { (void)kind; transition(STATE_INTERACTION); }
+static void enter_sleep()                   { transition(STATE_SLEEP); }
+
 // ---- Stub tick implementations (replaced in Tasks 12–18) ----
 
 static void tick_mood() {
@@ -135,10 +159,51 @@ static void tick_mood() {
   if (buttons_pressed(BTN_IDX_MODE)) transition(STATE_MENU);
 }
 static void tick_menu() {
+  uint32_t now = millis();
+
+  if (buttons_pressed(BTN_IDX_MODE)) {
+    g_menuIdx = (g_menuIdx + 1) % MENU_COUNT;
+    g_menuLastInputMs = now;
+  }
+  if (buttons_pressed(BTN_IDX_SELECT)) {
+    switch (g_menuIdx) {
+      case 0: start_interaction(0); return;
+      case 1:
+        if (g_state.training >= 20) start_interaction(1);
+        else { g_needAmount = 20; transition(STATE_NEED_TRNG); }
+        return;
+      case 2:
+        if (g_state.training >= 4) start_interaction(2);
+        else { g_needAmount = 4; transition(STATE_NEED_TRNG); }
+        return;
+      case 3: transition(STATE_STATUS); return;
+      case 4: enter_sleep();          return;
+      case 5: transition(STATE_CONFIRM_RESET); return;
+    }
+  }
+
+  if (now - g_menuLastInputMs > 10000) {
+    transition(STATE_MOOD);
+    return;
+  }
+
+  const char* name = MENU_LABELS[g_menuIdx];
+  char line[16];
+  char* p = line;
+  *p++ = '<'; *p++ = ' ';
+  strcpy(p, name);
+  p += strlen(name);
+  *p++ = ' '; *p++ = '>'; *p = 0;
+
   display_clear();
-  draw_centered_text(12, "MENU STUB");
+  draw_centered_text(8, line);
+  char page[6];
+  page[0] = '1' + g_menuIdx;
+  page[1] = '/';
+  page[2] = '6';
+  page[3] = 0;
+  draw_centered_text(22, page);
   display_send();
-  if (state_elapsed() > 10000) transition(STATE_MOOD);
 }
 static void tick_interaction()   { transition(STATE_MOOD); }
 static void tick_need_trng()     { transition(STATE_MENU); }
