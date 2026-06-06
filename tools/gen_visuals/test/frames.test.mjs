@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import { happy, bored, sad } from '../src/frames/moods.mjs';
+import { hacking } from '../src/frames/interactions.mjs';
 import { matchSnapshot } from '../src/snapshot.mjs';
 
 test('happy frames match golden snapshots', () => {
@@ -10,4 +11,7 @@ test('bored frames match golden snapshots', () => {
 });
 test('sad frames match golden snapshots', () => {
   sad.forEach((make, i) => matchSnapshot(`sad-${i}`, make()));
+});
+test('hacking frames match golden snapshots', () => {
+  hacking.forEach((make, i) => matchSnapshot(`hacking-${i}`, make()));
 });
