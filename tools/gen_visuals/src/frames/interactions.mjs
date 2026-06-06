@@ -83,3 +83,31 @@ export const patching = [
   () => patchingFrame(1),
   () => patchingFrame(2),
 ];
+
+function bitOne(b, x, y)  { b.vline(x, y, y + 1); }
+function bitZero(b, x, y) { b.rect(x, y, 2, 2, 1); b.px(x, y, 0); b.px(x + 1, y + 1, 0); }
+function bitDot(b, x, y)  { b.px(x, y); }
+
+function tr1() {
+  const b = makeBmp(); drawBackground(b); drawBody(b);
+  drawSunglasses(b, 'empty'); smile(b);
+  bitOne(b, 4, 8); bitDot(b, 6, 12); bitDot(b, 5, 17);
+  bitZero(b, 57, 8); bitDot(b, 56, 12); bitDot(b, 58, 17);
+  return b;
+}
+function tr2() {
+  const b = makeBmp(); drawBackground(b); drawBody(b);
+  drawSunglasses(b, 'half'); smile(b);
+  bitDot(b, 9, 9); bitOne(b, 10, 13); bitDot(b, 11, 18);
+  bitDot(b, 53, 9); bitZero(b, 52, 13); bitDot(b, 52, 18);
+  return b;
+}
+function tr3() {
+  const b = makeBmp(); drawBackground(b); drawBody(b);
+  drawSunglasses(b, 'full-interlaced'); smile(b);
+  bitDot(b, 14, 11); bitDot(b, 13, 16);
+  bitDot(b, 49, 11); bitDot(b, 50, 16);
+  return b;
+}
+
+export const training = [tr1, tr2, tr3];
