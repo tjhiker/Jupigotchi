@@ -123,3 +123,81 @@ export function smug(b) {
   b.hline(FACE_CX - 3, FACE_CX + 3, FACE_CY + 5);
   b.px(FACE_CX + 4, FACE_CY + 4);
 }
+
+// ===== Compact 32×32 character (used by Phase 2 mood frames) =====
+
+export const COMPACT_W = 32;
+export const COMPACT_H = 32;
+export const COMPACT_BODY_W = 28;
+export const COMPACT_BODY_H = 22;
+export const COMPACT_BODY_R = 7;
+export const COMPACT_BODY_X = (COMPACT_W - COMPACT_BODY_W) / 2;   // 2
+export const COMPACT_BODY_Y = (COMPACT_H - COMPACT_BODY_H) / 2;   // 5
+export const COMPACT_FACE_CX = 16;
+export const COMPACT_FACE_CY = 16;
+
+export function drawCompactBody(b) {
+  b.thickRoundRect(COMPACT_BODY_X, COMPACT_BODY_Y, COMPACT_BODY_W, COMPACT_BODY_H, COMPACT_BODY_R, 2);
+}
+
+// Goggle eyes — same shape language as the 64×32 version, scaled down.
+export function drawCompactGoggleEyes(b, dxEye = 0, dyEye = -1, hlDx = -1) {
+  const eyeY = COMPACT_FACE_CY - 2 + dyEye;
+  const eOff = 5;
+  const lx = COMPACT_FACE_CX - eOff + dxEye;
+  const rx = COMPACT_FACE_CX + eOff + dxEye;
+  b.filledCircle(lx, eyeY, 3, 1);
+  b.filledCircle(rx, eyeY, 3, 1);
+  b.px(lx + hlDx, eyeY - 1, 0);
+  b.px(rx + hlDx, eyeY - 1, 0);
+  if (dyEye === -1) b.hline(lx + 3, rx - 3, eyeY + 1, 1);
+}
+
+export function drawCompactBlinkEyes(b) {
+  const eyeY = COMPACT_FACE_CY - 3;
+  const eOff = 5;
+  b.hline(COMPACT_FACE_CX - eOff - 2, COMPACT_FACE_CX - eOff + 2, eyeY);
+  b.hline(COMPACT_FACE_CX + eOff - 2, COMPACT_FACE_CX + eOff + 2, eyeY);
+  b.px(COMPACT_FACE_CX - eOff - 2, eyeY + 1);
+  b.px(COMPACT_FACE_CX - eOff + 2, eyeY + 1);
+  b.px(COMPACT_FACE_CX + eOff - 2, eyeY + 1);
+  b.px(COMPACT_FACE_CX + eOff + 2, eyeY + 1);
+}
+
+export function drawCompactSadEyes(b, dxEye = 0) {
+  const eyeY = COMPACT_FACE_CY - 1;
+  const eOff = 5;
+  const lx = COMPACT_FACE_CX - eOff + dxEye;
+  const rx = COMPACT_FACE_CX + eOff + dxEye;
+  b.filledCircle(lx, eyeY, 2, 1);
+  b.filledCircle(rx, eyeY, 2, 1);
+  b.px(lx - 2, eyeY - 1, 1);
+  b.px(rx + 2, eyeY - 1, 1);
+}
+
+export function drawCompactSadBlinkEyes(b) {
+  const eyeY = COMPACT_FACE_CY - 1;
+  const eOff = 5;
+  b.px(COMPACT_FACE_CX - eOff - 2, eyeY); b.px(COMPACT_FACE_CX - eOff - 1, eyeY - 1);
+  b.hline(COMPACT_FACE_CX - eOff, COMPACT_FACE_CX - eOff + 1, eyeY - 1);
+  b.px(COMPACT_FACE_CX - eOff + 2, eyeY - 1); b.px(COMPACT_FACE_CX - eOff + 2, eyeY);
+  b.px(COMPACT_FACE_CX + eOff - 2, eyeY); b.px(COMPACT_FACE_CX + eOff - 1, eyeY - 1);
+  b.hline(COMPACT_FACE_CX + eOff, COMPACT_FACE_CX + eOff + 1, eyeY - 1);
+  b.px(COMPACT_FACE_CX + eOff + 2, eyeY - 1); b.px(COMPACT_FACE_CX + eOff + 2, eyeY);
+}
+
+export function drawCompactSmile(b) {
+  b.px(COMPACT_FACE_CX - 3, COMPACT_FACE_CY + 4);
+  b.px(COMPACT_FACE_CX - 2, COMPACT_FACE_CY + 5);
+  b.hline(COMPACT_FACE_CX - 1, COMPACT_FACE_CX + 1, COMPACT_FACE_CY + 5);
+  b.px(COMPACT_FACE_CX + 2, COMPACT_FACE_CY + 5);
+  b.px(COMPACT_FACE_CX + 3, COMPACT_FACE_CY + 4);
+}
+
+export function drawCompactFrown(b) {
+  b.px(COMPACT_FACE_CX - 3, COMPACT_FACE_CY + 6);
+  b.px(COMPACT_FACE_CX - 2, COMPACT_FACE_CY + 5);
+  b.hline(COMPACT_FACE_CX - 1, COMPACT_FACE_CX + 1, COMPACT_FACE_CY + 5);
+  b.px(COMPACT_FACE_CX + 2, COMPACT_FACE_CY + 5);
+  b.px(COMPACT_FACE_CX + 3, COMPACT_FACE_CY + 6);
+}
