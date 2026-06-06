@@ -1,0 +1,13 @@
+# Editor
+.DS_Store
+.vscode/
+.idea/
+
+# Brainstorming companion (ephemeral)
+.superpowers/
+
+# Generator
+tools/gen_visuals/node_modules/
+
+# Build artifacts that are not zips
+builds/Jupigotchi_Test/build/
