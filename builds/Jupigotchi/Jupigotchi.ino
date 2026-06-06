@@ -24,6 +24,10 @@ enum AppState : uint8_t {
 static AppState g_appState = STATE_MOOD;
 static uint32_t g_stateEntryMs = 0;
 
+// Menu-state globals are referenced by transition() below, so declare early.
+static uint8_t  g_menuIdx          = 0;
+static uint32_t g_menuLastInputMs  = 0;
+
 static void tick_mood();
 static void tick_menu();
 static void tick_interaction();
@@ -121,8 +125,8 @@ static const char* const MENU_LABELS[MENU_COUNT] = {
   "TRAIN", "HACK", "PATCH", "STATUS", "SLEEP", "RESET"
 };
 
-static uint8_t  g_menuIdx         = 0;
-static uint32_t g_menuLastInputMs = 0;
+// g_menuIdx and g_menuLastInputMs are hoisted to the top of the file
+// (above transition()).  Only g_needAmount lives here.
 static uint8_t  g_needAmount      = 0;
 
 // Forward declarations for state transitions used by tick_menu.
