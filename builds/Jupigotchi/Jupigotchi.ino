@@ -32,6 +32,44 @@ static void tick_status();
 static void tick_sleep();
 static void tick_confirm_reset();
 
+// ---- Mood animation state (used in setup() + tick_mood()) ----
+
+constexpr uint8_t MOOD_FRAME_FORWARD   = 0;
+constexpr uint8_t MOOD_FRAME_BLINK     = 1;
+constexpr uint8_t MOOD_FRAME_LOOK_LEFT = 2;
+
+struct MoodAnim {
+  uint8_t  currentFrame;
+  uint32_t nextActionMs;
+  uint32_t actionEndMs;
+};
+static MoodAnim g_mood;
+static MoodId   g_lastMood = MOOD_HAPPY;
+
+static void mood_roll_next_action(uint32_t nowMs) {
+  g_mood.nextActionMs = nowMs + 4000UL + (uint32_t)random(0, 6000);
+}
+
+static void mood_start_action(uint32_t nowMs) {
+  if (random(0, 10) < 7) {
+    g_mood.currentFrame = MOOD_FRAME_BLINK;
+    g_mood.actionEndMs  = nowMs + 250;
+  } else {
+    g_mood.currentFrame = MOOD_FRAME_LOOK_LEFT;
+    g_mood.actionEndMs  = nowMs + 1000UL + (uint32_t)random(0, 1000);
+  }
+}
+
+static void mood_reset_to_forward(uint32_t nowMs) {
+  g_mood.currentFrame = MOOD_FRAME_FORWARD;
+  g_mood.actionEndMs  = 0;
+  mood_roll_next_action(nowMs);
+}
+
+static const uint8_t* mood_frame_ptr(MoodId m, uint8_t idx) {
+  return (m == MOOD_HAPPY) ? happy_frames[idx] : sad_frames[idx];
+}
+
 inline void transition(AppState s) {
   g_appState = s;
   g_stateEntryMs = millis();
@@ -52,6 +90,9 @@ void setup() {
     g_state.lastDecayMs = millis();
   }
 
+  randomSeed(analogRead(PIN_BTN_MODE));
+  mood_reset_to_forward(millis());
+  g_lastMood = state_current_mood();
   transition(STATE_MOOD);
 }
 
@@ -72,9 +113,25 @@ void loop() {
 // ---- Stub tick implementations (replaced in Tasks 12–18) ----
 
 static void tick_mood() {
+  uint32_t now = millis();
+
+  MoodId cur = state_current_mood();
+  if (cur != g_lastMood) {
+    g_lastMood = cur;
+    mood_reset_to_forward(now);
+  }
+
+  if (g_mood.currentFrame == MOOD_FRAME_FORWARD) {
+    if (now >= g_mood.nextActionMs) mood_start_action(now);
+  } else {
+    if (now >= g_mood.actionEndMs) mood_reset_to_forward(now);
+  }
+
   display_clear();
-  draw_centered_text(12, "MOOD STUB");
+  u8g2.drawXBMP(16, 0, HAPPY_FRAME_W, HAPPY_FRAME_H,
+                mood_frame_ptr(cur, g_mood.currentFrame));
   display_send();
+
   if (buttons_pressed(BTN_IDX_MODE)) transition(STATE_MENU);
 }
 static void tick_menu() {
