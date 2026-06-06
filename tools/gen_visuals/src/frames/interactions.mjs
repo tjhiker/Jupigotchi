@@ -1,5 +1,8 @@
 import { makeBmp } from '../bitmap.mjs';
-import { drawBody, drawBackground, drawSunglasses, smug } from '../character.mjs';
+import {
+  drawBody, drawBackground, drawSunglasses, smug,
+  drawGoggleEyes, smile, BODY_X, BODY_Y, BODY_W, BODY_H, FACE_CX, FACE_CY,
+} from '../character.mjs';
 
 function digitZero(b, x, y) {
   b.hline(x, x + 2, y);
@@ -49,4 +52,34 @@ export const hacking = [
   () => hackingFrame(0),
   () => hackingFrame(1),
   () => hackingFrame(2),
+];
+
+function orbitDots(b, startDeg) {
+  const rx = 22, ry = 14, count = 6;
+  for (let i = 0; i < count; i++) {
+    const deg = startDeg + i * (360 / count);
+    const rad = (deg * Math.PI) / 180;
+    const x = Math.round(FACE_CX + rx * Math.cos(rad));
+    const y = Math.round(FACE_CY + ry * Math.sin(rad));
+    if (x < 0 || x >= 64 || y < 0 || y >= 32) continue;
+    if (x > BODY_X + 1 && x < BODY_X + BODY_W - 2 && y > BODY_Y + 1 && y < BODY_Y + BODY_H - 2) continue;
+    b.px(x, y);
+  }
+}
+
+function patchingFrame(frame) {
+  const b = makeBmp();
+  drawBackground(b); drawBody(b);
+  const looks = [[-2, 0, +1], [0, 0, -1], [+2, 0, -1]];
+  const [dx, dy, hl] = looks[frame];
+  drawGoggleEyes(b, dx, dy, hl, -1);
+  smile(b);
+  orbitDots(b, frame * 20);
+  return b;
+}
+
+export const patching = [
+  () => patchingFrame(0),
+  () => patchingFrame(1),
+  () => patchingFrame(2),
 ];
