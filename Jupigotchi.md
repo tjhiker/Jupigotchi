@@ -103,12 +103,18 @@ You will need to generate multiple BITMAP images, one for each mood (Happy, Sad)
 
 Animations should rely on random calling of "Action" frames periodically.
 ### Mood Animations
-Bitmaps should be **3 frames** each **Mood**.  Each Frame should be 64x32.
+Bitmaps should be **3 frames** each **Mood**.  Each Frame is **32×32** (just big enough to fit Juppy), drawn centered on the 64×32 OLED at runtime (the renderer offsets the bitmap by x=16, y=0).
 - First Frame should be the Primary frame where the pet is looking forward.
 - Second Frame is Action "EyeBlink" Frame (Fast Transition 250ms)
 - Third Frame is Action "Look Left" frame (Slow Transition 1-2sec)
 
 > The "Look Up" action frame was intentionally removed to save flash.  Mood loops now run Forward → Blink → Forward → Look Left → Forward, then repeat.
+
+> 32×32 mood frame layout:
+> - Squircle body shrinks to **28×22** with corner radius **7** to leave 2 px of margin inside the 32×32 frame.
+> - Face center moves to `(16, 16)` (the center of the 32×32 frame).
+> - Eye offset shrinks from `±6` to `±5`; eyes sit at `(11, 14)` and `(21, 14)` with radius 3 (same as 64×32).
+> - The 3 background "cross stars" are dropped — no room for them in a 32×32 frame.
 
 > Mood expression notes:
 > - **Happy** uses goggle eyes + smile.  "Look Left" shifts both goggles 2 px left and flips the highlight to the opposite side.
@@ -123,10 +129,8 @@ Bitmaps should be 3 Frames for each Interaction. Each frame should be 64x32
 > - **Hacking** is highly active.  Four columns of 3 px tall binary "rain" (alternating `1` and `0` glyphs) scroll downward — two columns on each side of the body.  Each of the 3 frames shifts the digit positions noticeably so the cascade reads as constant motion.  Pet wears solid-fill sunglasses with a smug grin.
 > - **Patching** is subtle but animated.  The pet pans Left → Forward → Right across the 3 frames while six single-pixel "orbit" dots rotate ~20° around the body on an ellipse.  No chunky bit clusters.
 > - **Training** uses outline-only sunglasses that fill via an interlaced (dotted) pattern across the 3 frames: empty → bottom-half → fully interlaced.  A few bit dots stream IN toward the body, getting closer each frame.
-### Hatch Animation
-Bitmaps should be 4 Frames, and show cracks on the screen with the pet emerging and being happy (Use Primary Happy Frame).  Each frame should be 64x32.
-
-> Hatch interpretation: the cracks are on the **egg** (not the screen).  Frame sequence: hairline cracks → branching cracks → shell breaks open with jagged rim + floating shell fragments + tiny eye-peek → Primary Happy frame.  Pre-hatch idle is a 2-frame egg bounce (down 2 px, back) at 400–600 ms per frame.  Egg shape is roughly 24 px wide × 28 px tall, centered, 2 px outline.
+### Hatch Animation (REMOVED)
+The hatch sequence and pre-hatch egg bounce were intentionally cut.  Reason: a multi-frame hatch animation costs ~1.3 KB of flash for an effect that plays exactly once in the device's lifetime.  On boot / first power-on the badge goes directly into the Happy primary frame with Happiness = 20.
 
 ### LED Animations
 Lets create several LED blink Modes that we will use during interactions.
@@ -152,9 +156,9 @@ Happiness Level is dynamic and diminishes over time.  Lets set the rate of Happi
 #### Sad Definition
 - Happiness Level `< 5`
 
-### Hatching
-Hatching is an initial animation that occurs after ~5 minutes of initial bootup.  Until the Hatch Event, we show the upper half of an egg, taking up the majority of the screen, and bouncing up and down slightly.  It uses the Hatch Animation where the Screen looks cracked and the Pet Emerges.
-#### Happiness level upon initial hatch 
+### First Boot
+On first boot the badge skips any hatching ceremony and goes straight into the Happy primary frame.
+#### Initial Happiness level
 - Set initial Happiness Level to 20.
 ### Game State
 We will save the state of the game to the 256Byte EEPROM space.   Plan this state efficiently based on all of the things we need to save.  (Mostly Levels).
@@ -194,10 +198,14 @@ Phase 1 test zips (`builds/Jupigotchi_Test*.zip`) are kept as historical referen
 Build the actual gameplay sketch: mood mode, menu (6 actions), status screen, hatch state machine, interaction handlers, persistent state in EEPROM, happiness decay timer.  Reuse the Phase 1 modules listed above.
 
 ### Flash budget rules (apply to ALL Phase 2 code)
-1. NEVER use `snprintf` / `printf`.  Use `utoa` + manual string concatenation (`fmt_u16`, `fmt_hex8` helpers from the Phase 1 sketch).  Saves ~1.5 KB.
-2. Bitmap set is fixed: **Happy 3 + Sad 3 + Hacking 3 + Patching 3 + Training 3 + egg-bounce 2 + Hatch 3 + mini-Juppy = ~5.1 KB**.  No Bored mood, no Look-Up action frame on any mood.
-3. Stick to the U8g2 methods we already use (`drawXBMP`, `drawStr`, `drawPixel`, `drawBox`, `drawFrame`, `drawLine`); each new method costs ~100–300 B.
-4. Reach for **bitmap RLE compression** as the first escape hatch if the trimmed build still doesn't fit.  Could buy back another ~2–3 KB.
+1. NEVER use `snprintf` / `printf`.  Use `utoa` + manual string concatenation (`fmt_u16`, `fmt_hex8` helpers).  Saves ~1.5 KB.
+2. Bitmap set is fixed:
+   - **Mood frames are 32×32** (128 B each): Happy 3 + Sad 3 = 768 B
+   - **Interaction frames are 64×32** (256 B each): Hacking 3 + Patching 3 + Training 3 = 2304 B
+   - **Mini-Juppy** (status screen icon, 16×12): 24 B
+   - **Total: ~3.1 KB**.  No Bored mood.  No Look-Up action frame on any mood.  No Hatch or egg-bounce frames.
+3. Stick to the U8g2 methods already in use (`drawXBMP`, `drawStr`, `drawPixel`, `drawBox`, `drawFrame`, `drawLine`); each new method costs ~100–300 B.
+4. Reach for **bitmap RLE compression** as an escape hatch if the build doesn't fit.  After the 32×32 mood crop + hatch removal we expect ~1 KB of headroom, so RLE is held in reserve, not done up front.
 
 ### Memory
 Maintain `Memory/` notes throughout the project so we can iterate on the software.
