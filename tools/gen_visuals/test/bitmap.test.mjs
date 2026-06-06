@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBmp } from '../src/bitmap.mjs';
+import { makeBmp, makeCompactBmp } from '../src/bitmap.mjs';
 import { countOn, render } from '../src/bitmap.mjs';
 
 test('makeBmp returns a 64*32 zero-initialized buffer', () => {
@@ -121,4 +121,27 @@ test('eggOutline draws a hollow asymmetric ellipse', () => {
   assert.equal(b.buf[(16 + 13) * 64 + 32], 1); // bottommost
   // center is hollow
   assert.equal(b.buf[16 * 64 + 32], 0);
+});
+
+test('makeCompactBmp returns a 32*32 zero-initialized buffer', () => {
+  const b = makeCompactBmp();
+  assert.equal(b.buf.length, 32 * 32);
+  assert.equal(b.w, 32);
+  assert.equal(b.h, 32);
+  assert.ok(b.buf.every((v) => v === 0));
+});
+
+test('compact bmp px is bounds-checked at 32×32', () => {
+  const b = makeCompactBmp();
+  b.px(31, 31);
+  b.px(32, 31);
+  b.px(31, 32);
+  assert.equal(b.buf.reduce((s, v) => s + v, 0), 1);
+});
+
+test('makeBmp default args still produce a 64×32 buffer', () => {
+  const b = makeBmp();
+  assert.equal(b.buf.length, 64 * 32);
+  assert.equal(b.w, 64);
+  assert.equal(b.h, 32);
 });

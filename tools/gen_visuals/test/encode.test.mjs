@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBmp } from '../src/bitmap.mjs';
+import { makeBmp, makeCompactBmp } from '../src/bitmap.mjs';
 import { encodeXBMP, encodeRegion } from '../src/encode.mjs';
 
 test('all-zero buffer encodes to 256 zero bytes', () => {
@@ -36,6 +36,16 @@ test('encodeRegion packs an arbitrary WxH window', () => {
   const out = encodeRegion(b, 0, 0, 16, 12);
   assert.equal(out.length, 24);
   assert.ok(out.every((v) => v === 0xff));
+});
+
+test('encoding a compact 32×32 buffer uses stride 32', () => {
+  const b = makeCompactBmp();
+  b.px(0, 0);
+  b.px(0, 1);
+  const out = encodeXBMP(b);
+  assert.equal(out.length, 32 * 32 / 8);
+  assert.equal(out[0], 0b00000001);
+  assert.equal(out[4], 0b00000001);
 });
 
 import { emitHeader } from '../src/emit.mjs';
