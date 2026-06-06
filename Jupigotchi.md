@@ -189,6 +189,10 @@ Initial phase of the project is to build a TEST PROGRAM for the Hardware to ensu
 - Test cycle of each LED, Full Screen Test, and Button sensitivity tuning.
 - Test cycle or all animations (Selectable vie Mode/Select)
 
+> Phase 1 flash constraint: the ATtiny1614's 16 KB flash is tight.  The test sketch MUST avoid `snprintf` / `printf` (use `utoa` + manual string concatenation instead, saves ~1.5 KB).  All bitmap frames live in `jupi_visuals.h` but the Phase 1 animation viewer references a SUBSET — Happy mood + Hacking/Patching/Training interactions — so that the linker's `--gc-sections` drops the rest (Bored, Sad, egg-bounce, Hatch, mini-Juppy) from the binary.  The full set is restored in Phase 2 when the test sketch is replaced by the gameplay sketch.
+
+> Recommended Arduino core: **megaTinyCore** (not DxCore — DxCore targets the AVR-DA/DB/DD/EA families and does not support the ATtiny1614).
+
 ### Phase 1 Run Behavior
 The test program boots into **auto-cycle "demo" mode**: each hardware test runs sequentially behind a short title card.  Any button press pauses the cycle; `MODE` skips to the next test, `SELECT` replays the current one.  This doubles as a show-floor demo while still exercising every subsystem.
 

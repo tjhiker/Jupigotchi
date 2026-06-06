@@ -1,4 +1,6 @@
 #include <Arduino.h>
+#include <stdlib.h>
+#include <string.h>
 #include "jupi_pins.h"
 #include "jupi_display.h"
 #include "jupi_leds.h"
@@ -8,6 +10,20 @@
 #include "jupi_visuals.h"
 
 using namespace jupi;
+
+// ---- Tiny number formatters (replace snprintf to save ~1.5 KB of flash) ----
+static char* fmt_u16(char* dst, uint16_t v) {
+  utoa(v, dst, 10);
+  while (*dst) dst++;
+  return dst;
+}
+static char* fmt_hex8(char* dst, uint8_t v) {
+  static const char H[] = "0123456789ABCDEF";
+  *dst++ = H[(v >> 4) & 0xF];
+  *dst++ = H[v & 0xF];
+  *dst = 0;
+  return dst;
+}
 
 // Forward declarations of each test.
 void test_boot_selftest();
@@ -69,7 +85,7 @@ void loop() {
   g_currentTest = (g_currentTest + 1) % NUM_TESTS;
 }
 
-// ---- Test implementations (Tasks 20–24) + stub (Task 25) ----
+// ---- Test implementations ----
 
 // Task 20: Boot self-test
 static bool oled_detected() {
@@ -80,9 +96,11 @@ void test_boot_selftest() {
   display_clear();
   draw_centered_text(6, "BOOT SELF-TEST");
   char line[20];
-  snprintf(line, sizeof(line), "OLED:   %s", oled_detected() ? "OK" : "FAIL");
+  strcpy(line, "OLED:   ");
+  strcat(line, oled_detected() ? "OK" : "FAIL");
   u8g2.drawStr(0, 14, line);
-  snprintf(line, sizeof(line), "EE[0]:  0x%02X", eeprom_read_sentinel());
+  strcpy(line, "EE[0]:  0x");
+  fmt_hex8(line + 10, eeprom_read_sentinel());
   u8g2.drawStr(0, 22, line);
   draw_footer(1, NUM_TESTS, "BOOT");
   display_send();
@@ -98,7 +116,6 @@ void test_leds() {
   draw_centered_text(18, "L > C > R");
   draw_footer(2, NUM_TESTS, "LED");
   display_send();
-  // Phase A: each LED solo, 500 ms each
   for (uint8_t i = 0; i < NUM_LEDS; i++) {
     leds_all_off();
     led_set(i, true);
@@ -108,7 +125,6 @@ void test_leds() {
     }
   }
   leds_all_off();
-  // Phase B: training pattern (L->R fill)
   display_clear();
   draw_centered_text(8, "LED TEST");
   draw_centered_text(18, "TRAINING");
@@ -122,7 +138,6 @@ void test_leds() {
     }
   }
   leds_all_off();
-  // Phase C: patching pattern (outer<->center)
   display_clear();
   draw_centered_text(8, "LED TEST");
   draw_centered_text(18, "PATCHING");
@@ -136,7 +151,6 @@ void test_leds() {
     }
   }
   leds_all_off();
-  // Phase D: hacking (random no-repeat) until time up
   display_clear();
   draw_centered_text(8, "LED TEST");
   draw_centered_text(18, "HACKING");
@@ -153,7 +167,7 @@ void test_leds() {
   leds_all_off();
 }
 
-// Task 22: Screen test
+// Task 22: Screen test (case 5 burn-in gradient dropped to save flash)
 static void screen_fill_pattern(uint8_t mode) {
   u8g2.clearBuffer();
   switch (mode) {
@@ -171,17 +185,12 @@ static void screen_fill_pattern(uint8_t mode) {
       for (uint8_t x = 0; x < 64; x++) u8g2.drawPixel(x, 15);
       break;
     case 5:
+      // Simplified burn-in card: frame + diagonals + corner dots
       u8g2.drawFrame(0, 0, 64, 32);
       u8g2.drawLine(0, 0, 63, 31);
       u8g2.drawLine(63, 0, 0, 31);
       u8g2.drawPixel(0, 0); u8g2.drawPixel(63, 0);
       u8g2.drawPixel(0, 31); u8g2.drawPixel(63, 31);
-      for (uint8_t step = 0; step < 8; step++) {
-        uint8_t x0 = step * 8;
-        for (uint8_t x = 0; x < 8; x++)
-          for (uint8_t y = 24; y < 30; y++)
-            if (((x + y) & 7) < step) u8g2.drawPixel(x0 + x, y);
-      }
       break;
   }
   u8g2.sendBuffer();
@@ -197,7 +206,7 @@ void test_screen() {
   }
 }
 
-// Task 23: Button test
+// Task 23: Button test (simplified: numeric raw/baseline + press counts, no bars)
 void test_buttons() {
   display_clear();
   draw_centered_text(12, "CALIBRATING...");
@@ -206,36 +215,39 @@ void test_buttons() {
   buttons_calibrate();
 
   uint16_t tickCount[NUM_BUTTONS] = { 0, 0 };
-  const uint16_t maxAdc = 1023;
+  char line[20];
 
   while (!test_time_up(TESTS[3].durationMs)) {
     if (poll_universal_controls()) return;
-    if (buttons_pressed(BTN_IDX_MODE))   { tickCount[BTN_IDX_MODE]++; }
-    if (buttons_pressed(BTN_IDX_SELECT)) { tickCount[BTN_IDX_SELECT]++; }
+    if (buttons_pressed(BTN_IDX_MODE))   tickCount[BTN_IDX_MODE]++;
+    if (buttons_pressed(BTN_IDX_SELECT)) tickCount[BTN_IDX_SELECT]++;
 
-    uint16_t r0 = g_btn[BTN_IDX_MODE].lastRaw;
-    uint16_t r1 = g_btn[BTN_IDX_SELECT].lastRaw;
-    uint16_t base0 = buttons_baseline(BTN_IDX_MODE);
-    uint16_t base1 = buttons_baseline(BTN_IDX_SELECT);
-    uint16_t th0   = buttons_threshold(BTN_IDX_MODE);
-    uint16_t th1   = buttons_threshold(BTN_IDX_SELECT);
+    // Read current values (calls buttons_raw internally)
+    (void)buttons_raw(BTN_IDX_MODE);
+    (void)buttons_raw(BTN_IDX_SELECT);
 
     display_clear();
-    char line[20];
-    snprintf(line, sizeof(line), "M %4u/%4u", r0, base0);
-    u8g2.drawStr(0, 6, line);
-    snprintf(line, sizeof(line), "S %4u/%4u", r1, base1);
-    u8g2.drawStr(0, 14, line);
-    uint8_t fillM = (uint16_t)60 * r0 / maxAdc;
-    uint8_t fillS = (uint16_t)60 * r1 / maxAdc;
-    u8g2.drawFrame(0, 8, 62, 2);
-    if (fillM > 0) u8g2.drawHLine(1, 9, fillM);
-    u8g2.drawVLine(1 + (uint16_t)60 * th0 / maxAdc, 7, 4);
-    u8g2.drawFrame(0, 16, 62, 2);
-    if (fillS > 0) u8g2.drawHLine(1, 17, fillS);
-    u8g2.drawVLine(1 + (uint16_t)60 * th1 / maxAdc, 15, 4);
-    snprintf(line, sizeof(line), "M:%u  S:%u", tickCount[BTN_IDX_MODE], tickCount[BTN_IDX_SELECT]);
-    u8g2.drawStr(0, 24, line);
+    char* p = line;
+    *p++ = 'M'; *p++ = ' ';
+    p = fmt_u16(p, g_btn[BTN_IDX_MODE].lastRaw);
+    *p++ = '/';
+    fmt_u16(p, buttons_baseline(BTN_IDX_MODE));
+    u8g2.drawStr(0, 7, line);
+
+    p = line;
+    *p++ = 'S'; *p++ = ' ';
+    p = fmt_u16(p, g_btn[BTN_IDX_SELECT].lastRaw);
+    *p++ = '/';
+    fmt_u16(p, buttons_baseline(BTN_IDX_SELECT));
+    u8g2.drawStr(0, 15, line);
+
+    p = line;
+    *p++ = 'M'; *p++ = ':';
+    p = fmt_u16(p, tickCount[BTN_IDX_MODE]);
+    *p++ = ' '; *p++ = 'S'; *p++ = ':';
+    fmt_u16(p, tickCount[BTN_IDX_SELECT]);
+    u8g2.drawStr(0, 23, line);
+
     draw_footer(4, NUM_TESTS, "BUTTON");
     display_send();
   }
@@ -255,7 +267,8 @@ void test_eeprom() {
   if (result == 0xFF) {
     draw_centered_text(16, "PASS");
   } else {
-    snprintf(line, sizeof(line), "FAIL @ %u", result);
+    strcpy(line, "FAIL @ ");
+    fmt_u16(line + 7, result);
     draw_centered_text(16, line);
   }
   draw_footer(5, NUM_TESTS, "EEPROM");
@@ -266,9 +279,12 @@ void test_eeprom() {
   }
 }
 
-// Task 25: Animation viewer (AnimFrame struct lives in jupi_anim.h to satisfy
-// the Arduino IDE's auto-prototype generator, which scans function signatures
-// before any struct definitions in the .ino itself).
+// Task 25: Animation viewer (flash-trimmed)
+// Phase 1 flash budget on ATtiny1614 forced us to skip Bored, Sad, and the
+// pre-hatch egg + Hatch sequences. The bitmap symbols for those animations
+// remain defined in jupi_visuals.h but are no longer referenced here, so the
+// linker (--gc-sections) drops them. Phase 2 will reintroduce them when the
+// gameplay code arrives and the test sketch is removed.
 static bool play_anim(const AnimFrame* frames, uint8_t count, uint8_t cycles) {
   for (uint8_t c = 0; c < cycles; c++) {
     for (uint8_t i = 0; i < count; i++) {
@@ -286,29 +302,10 @@ static bool play_anim(const AnimFrame* frames, uint8_t count, uint8_t cycles) {
   return true;
 }
 
-static const AnimFrame ANIM_EGG[] = {
-  { egg_bounce[0], 500 }, { egg_bounce[1], 500 },
-};
-static const AnimFrame ANIM_HATCH[] = {
-  { hatch_frames[0], 500 },
-  { hatch_frames[1], 500 },
-  { hatch_frames[2], 600 },
-  { happy_frames[0], 1000 },
-};
 static const AnimFrame ANIM_HAPPY[] = {
   { happy_frames[0], 1200 }, { happy_frames[1], 250 },
   { happy_frames[0], 1200 }, { happy_frames[2], 1500 },
   { happy_frames[0], 1200 }, { happy_frames[3], 1500 },
-};
-static const AnimFrame ANIM_BORED[] = {
-  { bored_frames[0], 1200 }, { bored_frames[1], 250 },
-  { bored_frames[0], 1200 }, { bored_frames[2], 1500 },
-  { bored_frames[0], 1200 }, { bored_frames[3], 1500 },
-};
-static const AnimFrame ANIM_SAD[] = {
-  { sad_frames[0], 1200 }, { sad_frames[1], 250 },
-  { sad_frames[0], 1200 }, { sad_frames[2], 1500 },
-  { sad_frames[0], 1200 }, { sad_frames[3], 1500 },
 };
 static const AnimFrame ANIM_HACK[] = {
   { hack_frames[0], 250 }, { hack_frames[1], 250 }, { hack_frames[2], 250 },
@@ -321,11 +318,7 @@ static const AnimFrame ANIM_TRAIN[] = {
 };
 
 void test_animation_viewer() {
-  if (!play_anim(ANIM_EGG,   2, 4)) return;
-  if (!play_anim(ANIM_HATCH, 4, 1)) return;
   if (!play_anim(ANIM_HAPPY, 6, 1)) return;
-  if (!play_anim(ANIM_BORED, 6, 1)) return;
-  if (!play_anim(ANIM_SAD,   6, 1)) return;
   if (!play_anim(ANIM_HACK,  3, 4)) return;
   if (!play_anim(ANIM_PATCH, 3, 4)) return;
   if (!play_anim(ANIM_TRAIN, 3, 4)) return;
