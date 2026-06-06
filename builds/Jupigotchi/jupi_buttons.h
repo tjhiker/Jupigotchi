@@ -28,7 +28,7 @@ inline uint16_t buttons_sample_one(uint8_t pin) {
   digitalWrite(pin, LOW);
   delayMicroseconds(10);
   pinMode(pin, INPUT_PULLUP);
-  delayMicroseconds(20);   // let the internal pullup actually charge the pad — wider touched-vs-untouched signal
+  delayMicroseconds(2);    // sample mid-charge — RC ~300 ns bare, ~2 µs with finger, so 2 µs gives best touched-vs-untouched swing
   return analogRead(pin);
 }
 
@@ -70,7 +70,13 @@ inline bool buttons_pressed(uint8_t idx) {
     s.lastEdgeMs = now;
     return true;
   }
-  if (!nowTouched && s.pressed && v > th + BTN_RELEASE_HYSTERESIS) {
+  // Release threshold = midpoint between press threshold and baseline.
+  // This is robust against any DELTA tuning: release always lands BELOW the
+  // baseline, so a finger-off reading clears it regardless of how aggressively
+  // DELTA was reduced.  (The legacy BTN_RELEASE_HYSTERESIS constant is no
+  // longer used — kept around as a comment for reference.)
+  uint16_t releaseTh = (th + s.baseline) / 2;
+  if (!nowTouched && s.pressed && v > releaseTh) {
     s.pressed = false;
     s.lastEdgeMs = now;
   }
