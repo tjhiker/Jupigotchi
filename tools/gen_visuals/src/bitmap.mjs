@@ -22,8 +22,8 @@ export function makeBmp() {
       for (let dy = 0; dy < h; dy++) {
         for (let dx = 0; dx < w; dx++) {
           let cx2, cy2;
-          if (dx < r - 1) cx2 = r; else if (dx >= w - r) cx2 = w - r - 1; else cx2 = dx;
-          if (dy < r - 1) cy2 = r; else if (dy >= h - r) cy2 = h - r - 1; else cy2 = dy;
+          if (dx < r) cx2 = r; else if (dx >= w - r) cx2 = w - r - 1; else cx2 = dx;
+          if (dy < r) cy2 = r; else if (dy >= h - r) cy2 = h - r - 1; else cy2 = dy;
           const ddx = dx - cx2, ddy = dy - cy2;
           if (ddx * ddx + ddy * ddy <= r * r) api.px(x + dx, y + dy, on);
         }

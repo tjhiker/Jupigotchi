@@ -82,8 +82,8 @@ test('filledRoundRect corners are absent for large r', () => {
 test('thickRoundRect produces a 2px ring by default', () => {
   const b = makeBmp();
   b.thickRoundRect(10, 10, 10, 10, 3, 2);
-  // outer ring pixel on
-  assert.equal(b.buf[12 * 64 + 10], 1);
+  // outer ring pixel on (top flat edge at dx=3, dy=0)
+  assert.equal(b.buf[10 * 64 + 13], 1);
   // 2 px in from the edge should be cleared (interior of ring)
   assert.equal(b.buf[14 * 64 + 14], 0);
 });
