@@ -196,7 +196,13 @@ static void start_interaction(uint8_t kind) {
   inter_step_leds(kind, 0, &g_inter.ledPrev);
   transition(STATE_INTERACTION);
 }
-static void enter_sleep()                   { transition(STATE_SLEEP); }
+static void enter_sleep() {
+  state_save();
+  display_clear();
+  display_send();
+  leds_all_off();
+  transition(STATE_SLEEP);
+}
 
 // ---- Stub tick implementations (replaced in Tasks 12–18) ----
 
@@ -295,7 +301,92 @@ static void tick_interaction() {
                 inter_frame_ptr(g_inter.kind, g_inter.frame));
   display_send();
 }
-static void tick_need_trng()     { transition(STATE_MENU); }
-static void tick_status()        { transition(STATE_MOOD); }
-static void tick_sleep()         { transition(STATE_MOOD); }
-static void tick_confirm_reset() { transition(STATE_MOOD); }
+constexpr uint32_t NEED_TRNG_DURATION_MS = 1500;
+
+static void tick_need_trng() {
+  display_clear();
+  char line[12];
+  strcpy(line, "NEED ");
+  fmt_u16(line + 5, g_needAmount);
+  draw_centered_text(16, line);
+  display_send();
+
+  if (state_elapsed() >= NEED_TRNG_DURATION_MS) {
+    // Return to menu WITHOUT resetting g_menuIdx (preserve user's position).
+    g_appState = STATE_MENU;
+    g_stateEntryMs = millis();
+    g_menuLastInputMs = millis();
+  }
+}
+
+static void draw_kerned_text(uint8_t x, uint8_t y, const char* s) {
+  char ch[2] = { 0, 0 };
+  while (*s) {
+    ch[0] = *s++;
+    u8g2.drawStr(x, y, ch);
+    x += 5;
+  }
+}
+
+static void status_draw_bar(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t value, uint8_t maxValue) {
+  u8g2.drawFrame(x, y, w, h);
+  if (value > maxValue) value = maxValue;
+  uint8_t fill = (uint16_t)(w - 2) * value / maxValue;
+  if (fill > 0) u8g2.drawBox(x + 1, y + 1, fill, h - 2);
+}
+
+static void tick_status() {
+  display_clear();
+  u8g2.drawXBMP(0, 0, MINI_JUPPY_W, MINI_JUPPY_H, mini_juppy);
+  draw_kerned_text(20, 3 + 6 /* baseline */, "JUPPY");
+  draw_tiny_text(0, 14, "MOOD");
+  status_draw_bar(18, 15, 46, 2, g_state.happiness, 20);
+  draw_tiny_text(0, 20, "TRNG");
+  status_draw_bar(18, 21, 46, 2, g_state.training, 20);
+  draw_tiny_text(0, 26, "EXPR");
+  status_draw_bar(18, 27, 46, 3, g_state.experience, 20);
+  display_send();
+
+  if (buttons_pressed(BTN_IDX_SELECT)) { transition(STATE_MOOD); return; }
+  if (state_elapsed() > 10000) { transition(STATE_MOOD); return; }
+}
+
+static void tick_sleep() {
+  if (buttons_pressed(BTN_IDX_MODE) || buttons_pressed(BTN_IDX_SELECT)) {
+    transition(STATE_MOOD);
+    g_state.lastDecayMs = millis();
+  }
+}
+
+static uint8_t g_resetChoice = 0;
+
+static void tick_confirm_reset() {
+  uint32_t now = millis();
+
+  if (state_elapsed() < 50) g_resetChoice = 0;
+
+  if (buttons_pressed(BTN_IDX_MODE)) {
+    g_resetChoice ^= 1;
+    g_stateEntryMs = now;
+  }
+  if (buttons_pressed(BTN_IDX_SELECT)) {
+    if (g_resetChoice == 1) {
+      state_reset_initial();
+      state_save();
+    }
+    transition(STATE_MOOD);
+    return;
+  }
+  if (state_elapsed() > 10000) { transition(STATE_MOOD); return; }
+
+  display_clear();
+  draw_centered_text(8, "RESET PET?");
+  if (g_resetChoice == 0) {
+    u8g2.drawStr(4,  24, "> NO <");
+    u8g2.drawStr(40, 24, "YES");
+  } else {
+    u8g2.drawStr(4,  24, "NO");
+    u8g2.drawStr(32, 24, "> YES <");
+  }
+  display_send();
+}
