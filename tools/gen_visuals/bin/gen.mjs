@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 
 import { happy, bored, sad } from '../src/frames/moods.mjs';
 import { hacking, patching, training } from '../src/frames/interactions.mjs';
-import { eggBounce, hatch } from '../src/frames/hatch.mjs';
 import { miniJuppy } from '../src/frames/mini.mjs';
 import { emitHeader } from '../src/emit.mjs';
 
@@ -23,8 +22,6 @@ const text = emitHeader({
     patching: patching.map((f) => f()),
     training: training.map((f) => f()),
   },
-  hatchFrames: hatch.slice(0, 3).map((f) => f()),
-  eggBounceFrames: eggBounce.map((f) => f()),
   miniBitmap: miniJuppy(),
 });
 

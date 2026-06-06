@@ -51,7 +51,6 @@ test('encoding a compact 32×32 buffer uses stride 32', () => {
 import { emitHeader } from '../src/emit.mjs';
 import { happy, sad } from '../src/frames/moods.mjs';
 import { hacking, patching, training } from '../src/frames/interactions.mjs';
-import { eggBounce, hatch } from '../src/frames/hatch.mjs';
 import { miniJuppy } from '../src/frames/mini.mjs';
 
 test('emitHeader produces a string containing all expected symbol names', () => {
@@ -62,15 +61,12 @@ test('emitHeader produces a string containing all expected symbol names', () => 
       patching: patching.map((f) => f()),
       training: training.map((f) => f()),
     },
-    hatchFrames: hatch.slice(0, 3).map((f) => f()),
-    eggBounceFrames: eggBounce.map((f) => f()),
     miniBitmap: miniJuppy(),
   });
   for (const sym of [
     'happy_frames', 'sad_frames',
     'hack_frames', 'patch_frames', 'train_frames',
-    'hatch_frames', 'egg_bounce', 'mini_juppy',
-    'hatch_sequence_frame',
+    'mini_juppy',
   ]) {
     assert.ok(text.includes(sym), `missing symbol ${sym}`);
   }
