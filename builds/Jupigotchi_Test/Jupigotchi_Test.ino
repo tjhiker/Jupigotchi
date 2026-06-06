@@ -265,5 +265,67 @@ void test_eeprom() {
   }
 }
 
-// Task 25: Animation viewer (stub, not yet implemented)
-void test_animation_viewer() { while (!test_time_up(TESTS[5].durationMs)) if (poll_universal_controls()) return; }
+// Task 25: Animation viewer
+struct AnimFrame { const uint8_t* xbmp; uint16_t holdMs; };
+
+static bool play_anim(const AnimFrame* frames, uint8_t count, uint8_t cycles) {
+  for (uint8_t c = 0; c < cycles; c++) {
+    for (uint8_t i = 0; i < count; i++) {
+      display_clear();
+      draw_bitmap(0, 0, frames[i].xbmp);
+      draw_footer(6, NUM_TESTS, "ANIM");
+      display_send();
+      uint32_t until = millis() + frames[i].holdMs;
+      while ((int32_t)(millis() - until) < 0) {
+        if (poll_universal_controls()) return false;
+        if (test_time_up(TESTS[5].durationMs)) return false;
+      }
+    }
+  }
+  return true;
+}
+
+static const AnimFrame ANIM_EGG[] = {
+  { egg_bounce[0], 500 }, { egg_bounce[1], 500 },
+};
+static const AnimFrame ANIM_HATCH[] = {
+  { hatch_frames[0], 500 },
+  { hatch_frames[1], 500 },
+  { hatch_frames[2], 600 },
+  { happy_frames[0], 1000 },
+};
+static const AnimFrame ANIM_HAPPY[] = {
+  { happy_frames[0], 1200 }, { happy_frames[1], 250 },
+  { happy_frames[0], 1200 }, { happy_frames[2], 1500 },
+  { happy_frames[0], 1200 }, { happy_frames[3], 1500 },
+};
+static const AnimFrame ANIM_BORED[] = {
+  { bored_frames[0], 1200 }, { bored_frames[1], 250 },
+  { bored_frames[0], 1200 }, { bored_frames[2], 1500 },
+  { bored_frames[0], 1200 }, { bored_frames[3], 1500 },
+};
+static const AnimFrame ANIM_SAD[] = {
+  { sad_frames[0], 1200 }, { sad_frames[1], 250 },
+  { sad_frames[0], 1200 }, { sad_frames[2], 1500 },
+  { sad_frames[0], 1200 }, { sad_frames[3], 1500 },
+};
+static const AnimFrame ANIM_HACK[] = {
+  { hack_frames[0], 250 }, { hack_frames[1], 250 }, { hack_frames[2], 250 },
+};
+static const AnimFrame ANIM_PATCH[] = {
+  { patch_frames[0], 400 }, { patch_frames[1], 400 }, { patch_frames[2], 400 },
+};
+static const AnimFrame ANIM_TRAIN[] = {
+  { train_frames[0], 400 }, { train_frames[1], 400 }, { train_frames[2], 400 },
+};
+
+void test_animation_viewer() {
+  if (!play_anim(ANIM_EGG,   2, 4)) return;
+  if (!play_anim(ANIM_HATCH, 4, 1)) return;
+  if (!play_anim(ANIM_HAPPY, 6, 1)) return;
+  if (!play_anim(ANIM_BORED, 6, 1)) return;
+  if (!play_anim(ANIM_SAD,   6, 1)) return;
+  if (!play_anim(ANIM_HACK,  3, 4)) return;
+  if (!play_anim(ANIM_PATCH, 3, 4)) return;
+  if (!play_anim(ANIM_TRAIN, 3, 4)) return;
+}
