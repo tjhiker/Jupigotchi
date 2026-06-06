@@ -262,21 +262,19 @@ static void tick_menu() {
   }
 
   const char* name = MENU_LABELS[g_menuIdx];
-  char line[16];
-  char* p = line;
-  *p++ = '<'; *p++ = ' ';
-  strcpy(p, name);
-  p += strlen(name);
-  *p++ = ' '; *p++ = '>'; *p = 0;
 
   display_clear();
-  draw_centered_text(8, line);
+  // Big bold action name centered vertically in the top half
+  u8g2.setFont(u8g2_font_8x13B_tr);
+  draw_centered_text(15, name);
+  // Small 4x6 page indicator at the bottom
+  u8g2.setFont(u8g2_font_4x6_tr);
   char page[6];
   page[0] = '1' + g_menuIdx;
   page[1] = '/';
   page[2] = '6';
   page[3] = 0;
-  draw_centered_text(22, page);
+  draw_centered_text(28, page);
   display_send();
 }
 static void tick_interaction() {
@@ -312,7 +310,8 @@ static void tick_need_trng() {
   char line[12];
   strcpy(line, "NEED ");
   fmt_u16(line + 5, g_needAmount);
-  draw_centered_text(16, line);
+  u8g2.setFont(u8g2_font_8x13B_tr);
+  draw_centered_text(20, line);
   display_send();
 
   if (state_elapsed() >= NEED_TRNG_DURATION_MS) {
@@ -341,6 +340,7 @@ static void status_draw_bar(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t 
 
 static void tick_status() {
   display_clear();
+  u8g2.setFont(u8g2_font_4x6_tr);
   u8g2.drawXBMP(0, 0, MINI_JUPPY_W, MINI_JUPPY_H, mini_juppy);
   draw_kerned_text(20, 3 + 6 /* baseline */, "JUPPY");
   draw_tiny_text(0, 14, "MOOD");
@@ -384,6 +384,7 @@ static void tick_confirm_reset() {
   if (state_elapsed() > 10000) { transition(STATE_MOOD); return; }
 
   display_clear();
+  u8g2.setFont(u8g2_font_4x6_tr);
   draw_centered_text(8, "RESET PET?");
   if (g_resetChoice == 0) {
     u8g2.drawStr(4,  24, "> NO <");
