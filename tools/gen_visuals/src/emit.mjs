@@ -36,8 +36,6 @@ export function emitHeader({ moods, interactions, hatchFrames, eggBounceFrames, 
 
   out.push(emitArray2D('happy_frames',  moods.happy.map((b) => encodeXBMP(b)), 256));
   out.push('');
-  out.push(emitArray2D('bored_frames',  moods.bored.map((b) => encodeXBMP(b)), 256));
-  out.push('');
   out.push(emitArray2D('sad_frames',    moods.sad.map((b) => encodeXBMP(b)), 256));
   out.push('');
   out.push(emitArray2D('hack_frames',   interactions.hacking.map((b) => encodeXBMP(b)), 256));

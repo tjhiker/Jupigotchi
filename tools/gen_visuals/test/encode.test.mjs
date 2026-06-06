@@ -49,14 +49,14 @@ test('encoding a compact 32×32 buffer uses stride 32', () => {
 });
 
 import { emitHeader } from '../src/emit.mjs';
-import { happy, bored, sad } from '../src/frames/moods.mjs';
+import { happy, sad } from '../src/frames/moods.mjs';
 import { hacking, patching, training } from '../src/frames/interactions.mjs';
 import { eggBounce, hatch } from '../src/frames/hatch.mjs';
 import { miniJuppy } from '../src/frames/mini.mjs';
 
 test('emitHeader produces a string containing all expected symbol names', () => {
   const text = emitHeader({
-    moods: { happy: happy.map((f) => f()), bored: bored.map((f) => f()), sad: sad.map((f) => f()) },
+    moods: { happy: happy.map((f) => f()), sad: sad.map((f) => f()) },
     interactions: {
       hacking: hacking.map((f) => f()),
       patching: patching.map((f) => f()),
@@ -67,7 +67,7 @@ test('emitHeader produces a string containing all expected symbol names', () => 
     miniBitmap: miniJuppy(),
   });
   for (const sym of [
-    'happy_frames', 'bored_frames', 'sad_frames',
+    'happy_frames', 'sad_frames',
     'hack_frames', 'patch_frames', 'train_frames',
     'hatch_frames', 'egg_bounce', 'mini_juppy',
     'hatch_sequence_frame',
