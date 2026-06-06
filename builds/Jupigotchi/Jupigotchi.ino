@@ -131,7 +131,71 @@ static uint8_t  g_needAmount      = 0;
 static void start_interaction(uint8_t kind);
 static void enter_sleep();
 
-static void start_interaction(uint8_t kind) { (void)kind; transition(STATE_INTERACTION); }
+constexpr uint8_t INTER_TRAIN = 0;
+constexpr uint8_t INTER_HACK  = 1;
+constexpr uint8_t INTER_PATCH = 2;
+
+struct InterAnim {
+  uint8_t  kind;
+  uint8_t  cyclesLeft;
+  uint8_t  frame;
+  uint32_t frameUntilMs;
+  uint8_t  ledStep;
+  uint8_t  ledPrev;
+};
+static InterAnim g_inter;
+
+static const uint8_t* inter_frame_ptr(uint8_t kind, uint8_t idx) {
+  switch (kind) {
+    case INTER_TRAIN: return train_frames[idx];
+    case INTER_HACK:  return hack_frames[idx];
+    case INTER_PATCH: return patch_frames[idx];
+  }
+  return train_frames[idx];
+}
+
+static uint16_t inter_frame_hold_ms(uint8_t kind) {
+  return (kind == INTER_HACK) ? 250 : 400;
+}
+
+static void inter_step_leds(uint8_t kind, uint8_t step, uint8_t* prev) {
+  switch (kind) {
+    case INTER_TRAIN: leds_pattern_training_step(step); break;
+    case INTER_PATCH: leds_pattern_patching_step(step); break;
+    case INTER_HACK:  leds_pattern_hacking_step(prev); break;
+  }
+}
+
+static void inter_apply_state_changes(uint8_t kind) {
+  if (state_locked_happy()) return;
+  switch (kind) {
+    case INTER_TRAIN:
+      state_add_happiness(2);
+      state_add_training(4);
+      break;
+    case INTER_HACK:
+      g_state.happiness = 20;
+      state_add_experience(2);
+      state_sub_training(20);
+      break;
+    case INTER_PATCH:
+      state_add_happiness(8);
+      state_add_experience(1);
+      state_sub_training(4);
+      break;
+  }
+}
+
+static void start_interaction(uint8_t kind) {
+  g_inter.kind         = kind;
+  g_inter.cyclesLeft   = 2;
+  g_inter.frame        = 0;
+  g_inter.frameUntilMs = millis() + inter_frame_hold_ms(kind);
+  g_inter.ledStep      = 0;
+  g_inter.ledPrev      = 255;
+  inter_step_leds(kind, 0, &g_inter.ledPrev);
+  transition(STATE_INTERACTION);
+}
 static void enter_sleep()                   { transition(STATE_SLEEP); }
 
 // ---- Stub tick implementations (replaced in Tasks 12–18) ----
@@ -205,7 +269,32 @@ static void tick_menu() {
   draw_centered_text(22, page);
   display_send();
 }
-static void tick_interaction()   { transition(STATE_MOOD); }
+static void tick_interaction() {
+  uint32_t now = millis();
+
+  if (now >= g_inter.frameUntilMs) {
+    g_inter.frame++;
+    g_inter.ledStep++;
+    if (g_inter.frame >= 3) {
+      g_inter.frame = 0;
+      g_inter.cyclesLeft--;
+      if (g_inter.cyclesLeft == 0) {
+        leds_all_off();
+        inter_apply_state_changes(g_inter.kind);
+        state_save();
+        transition(STATE_MOOD);
+        return;
+      }
+    }
+    g_inter.frameUntilMs = now + inter_frame_hold_ms(g_inter.kind);
+    inter_step_leds(g_inter.kind, g_inter.ledStep, &g_inter.ledPrev);
+  }
+
+  display_clear();
+  u8g2.drawXBMP(0, 0, INTERACTION_FRAME_W, INTERACTION_FRAME_H,
+                inter_frame_ptr(g_inter.kind, g_inter.frame));
+  display_send();
+}
 static void tick_need_trng()     { transition(STATE_MENU); }
 static void tick_status()        { transition(STATE_MOOD); }
 static void tick_sleep()         { transition(STATE_MOOD); }
