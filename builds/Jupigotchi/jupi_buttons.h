@@ -9,8 +9,8 @@ static const uint8_t BUTTON_PINS[NUM_BUTTONS] = { PIN_BTN_MODE, PIN_BTN_SELECT }
 constexpr uint8_t  BTN_IDX_MODE   = 0;
 constexpr uint8_t  BTN_IDX_SELECT = 1;
 constexpr uint16_t BTN_BASELINE_SAMPLES = 50;
-constexpr uint16_t BTN_DEFAULT_DELTA = 60;
-constexpr uint16_t BTN_RELEASE_HYSTERESIS = 20;
+constexpr uint16_t BTN_DEFAULT_DELTA = 40;        // ADC counts below baseline that count as a touch
+constexpr uint16_t BTN_RELEASE_HYSTERESIS = 10;   // must stay < BTN_DEFAULT_DELTA (release threshold = baseline - DELTA + HYS)
 constexpr uint16_t BTN_DEBOUNCE_MS = 50;
 
 struct ButtonState {
@@ -28,7 +28,7 @@ inline uint16_t buttons_sample_one(uint8_t pin) {
   digitalWrite(pin, LOW);
   delayMicroseconds(10);
   pinMode(pin, INPUT_PULLUP);
-  for (volatile uint8_t i = 0; i < 4; i++) { __asm__ __volatile__("nop"); }
+  delayMicroseconds(20);   // let the internal pullup actually charge the pad — wider touched-vs-untouched signal
   return analogRead(pin);
 }
 
