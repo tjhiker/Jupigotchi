@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBmp } from '../src/bitmap.mjs';
+import { countOn, render } from '../src/bitmap.mjs';
 
 test('makeBmp returns a 64*32 zero-initialized buffer', () => {
   const b = makeBmp();
@@ -47,4 +48,42 @@ test('vline draws a vertical segment inclusive on both ends', () => {
   const b = makeBmp();
   b.vline(8, 3, 6);
   for (let y = 3; y <= 6; y++) assert.equal(b.buf[y * 64 + 8], 1);
+});
+
+test('filledCircle includes pixels within radius and excludes outside', () => {
+  const b = makeBmp();
+  b.filledCircle(10, 10, 3);
+  // center is on
+  assert.equal(b.buf[10 * 64 + 10], 1);
+  // exactly r=3 pixels in the cardinal directions are on
+  assert.equal(b.buf[10 * 64 + 13], 1);
+  assert.equal(b.buf[10 * 64 + 7], 1);
+  assert.equal(b.buf[13 * 64 + 10], 1);
+  assert.equal(b.buf[7 * 64 + 10], 1);
+  // (3,3) corner is outside the disc (distance > 3)
+  assert.equal(b.buf[(10 + 3) * 64 + (10 + 3)], 0);
+});
+
+test('filledRoundRect with r=0 behaves like rect', () => {
+  const b = makeBmp();
+  b.filledRoundRect(2, 2, 4, 3, 0);
+  assert.equal(countOn(b), 4 * 3);
+});
+
+test('filledRoundRect corners are absent for large r', () => {
+  const b = makeBmp();
+  b.filledRoundRect(0, 0, 8, 8, 3);
+  // corner pixel (0,0) is outside the rounded shape
+  assert.equal(b.buf[0], 0);
+  // center pixel is on
+  assert.equal(b.buf[4 * 64 + 4], 1);
+});
+
+test('thickRoundRect produces a 2px ring by default', () => {
+  const b = makeBmp();
+  b.thickRoundRect(10, 10, 10, 10, 3, 2);
+  // outer ring pixel on
+  assert.equal(b.buf[12 * 64 + 10], 1);
+  // 2 px in from the edge should be cleared (interior of ring)
+  assert.equal(b.buf[14 * 64 + 14], 0);
 });
