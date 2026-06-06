@@ -87,3 +87,38 @@ test('thickRoundRect produces a 2px ring by default', () => {
   // 2 px in from the edge should be cleared (interior of ring)
   assert.equal(b.buf[14 * 64 + 14], 0);
 });
+
+test('line draws bresenham diagonal', () => {
+  const b = makeBmp();
+  b.line(0, 0, 3, 3);
+  for (let i = 0; i <= 3; i++) assert.equal(b.buf[i * 64 + i], 1);
+});
+
+test('polyline draws connected segments', () => {
+  const b = makeBmp();
+  b.polyline([[0, 0], [3, 0], [3, 3]]);
+  assert.equal(b.buf[0], 1);
+  assert.equal(b.buf[3], 1);
+  assert.equal(b.buf[3 * 64 + 3], 1);
+});
+
+test('crossStar draws a 5-pixel plus sign', () => {
+  const b = makeBmp();
+  b.crossStar(10, 10);
+  assert.equal(b.buf[10 * 64 + 10], 1);   // center
+  assert.equal(b.buf[10 * 64 + 9], 1);
+  assert.equal(b.buf[10 * 64 + 11], 1);
+  assert.equal(b.buf[9 * 64 + 10], 1);
+  assert.equal(b.buf[11 * 64 + 10], 1);
+  assert.equal(countOn(b), 5);
+});
+
+test('eggOutline draws a hollow asymmetric ellipse', () => {
+  const b = makeBmp();
+  b.eggOutline(32, 16, 12, 11, 14, 13); // rxTop, rxBot, ryTop, ryBot
+  // points on the perimeter are on
+  assert.equal(b.buf[(16 - 14) * 64 + 32], 1); // topmost
+  assert.equal(b.buf[(16 + 13) * 64 + 32], 1); // bottommost
+  // center is hollow
+  assert.equal(b.buf[16 * 64 + 32], 0);
+});

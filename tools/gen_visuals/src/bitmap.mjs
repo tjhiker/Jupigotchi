@@ -37,6 +37,47 @@ export function makeBmp() {
         Math.max(0, r - thickness), 0
       );
     },
+    line(x1, y1, x2, y2) {
+      const dx = Math.abs(x2 - x1), sx = x1 < x2 ? 1 : -1;
+      const dy = -Math.abs(y2 - y1), sy = y1 < y2 ? 1 : -1;
+      let err = dx + dy;
+      let x = x1, y = y1;
+      while (true) {
+        api.px(x, y, 1);
+        if (x === x2 && y === y2) break;
+        const e2 = 2 * err;
+        if (e2 >= dy) { err += dy; x += sx; }
+        if (e2 <= dx) { err += dx; y += sy; }
+      }
+    },
+    polyline(points) {
+      for (let i = 1; i < points.length; i++) {
+        api.line(points[i - 1][0], points[i - 1][1], points[i][0], points[i][1]);
+      }
+    },
+    crossStar(cx, cy) {
+      api.px(cx, cy);
+      api.px(cx - 1, cy); api.px(cx + 1, cy);
+      api.px(cx, cy - 1); api.px(cx, cy + 1);
+    },
+    eggOutline(cx, cy, rxTop, rxBot, ryTop, ryBot) {
+      const inOuter = (dx, dy) => {
+        const rx = dy <= 0 ? rxTop : rxBot;
+        const ry = dy <= 0 ? ryTop : ryBot;
+        return (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) <= 1.0;
+      };
+      const inInner = (dx, dy) => {
+        const rx = dy <= 0 ? rxTop - 2 : rxBot - 2;
+        const ry = dy <= 0 ? ryTop - 2 : ryBot - 2;
+        if (rx < 1 || ry < 1) return false;
+        return (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) <= 1.0;
+      };
+      for (let dy = -ryTop; dy <= ryBot; dy++) {
+        for (let dx = -Math.max(rxTop, rxBot); dx <= Math.max(rxTop, rxBot); dx++) {
+          if (inOuter(dx, dy) && !inInner(dx, dy)) api.px(cx + dx, cy + dy, 1);
+        }
+      }
+    },
   };
   return api;
 }
