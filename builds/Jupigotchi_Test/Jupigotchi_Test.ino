@@ -4,6 +4,7 @@
 #include "jupi_leds.h"
 #include "jupi_buttons.h"
 #include "jupi_eeprom.h"
+#include "jupi_anim.h"
 #include "jupi_visuals.h"
 
 using namespace jupi;
@@ -265,9 +266,9 @@ void test_eeprom() {
   }
 }
 
-// Task 25: Animation viewer
-struct AnimFrame { const uint8_t* xbmp; uint16_t holdMs; };
-
+// Task 25: Animation viewer (AnimFrame struct lives in jupi_anim.h to satisfy
+// the Arduino IDE's auto-prototype generator, which scans function signatures
+// before any struct definitions in the .ino itself).
 static bool play_anim(const AnimFrame* frames, uint8_t count, uint8_t cycles) {
   for (uint8_t c = 0; c < cycles; c++) {
     for (uint8_t i = 0; i < count; i++) {

@@ -40,7 +40,10 @@ A single Arduino sketch per build with purpose-built sub-libraries (headers) for
 - `jupi_leds.h` — LED on/off + named blink patterns (Hacking/Patching/Training)
 - `jupi_buttons.h` — capacitive touch read, auto-baseline, debounce
 - `jupi_eeprom.h` — state persistence helpers
+- `jupi_anim.h` — `AnimFrame { const uint8_t* xbmp; uint16_t holdMs; }` struct
 - `jupi_visuals.h` — Animation/Visual Header Library (all bitmaps in PROGMEM, see below)
+
+> Arduino caveat: any C++ struct used in a function signature MUST live in a header file, not inside the `.ino`.  The Arduino IDE auto-generates forward declarations at the top of the sketch before user code, so a struct defined in the `.ino` is invisible to those auto-generated prototypes.  This is why `AnimFrame` lives in `jupi_anim.h` instead of next to the animation tables.
 
 ---
 ## Moods
