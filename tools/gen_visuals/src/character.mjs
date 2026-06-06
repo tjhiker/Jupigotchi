@@ -150,7 +150,7 @@ export function drawCompactGoggleEyes(b, dxEye = 0, dyEye = -1, hlDx = -1) {
   b.filledCircle(rx, eyeY, 3, 1);
   b.px(lx + hlDx, eyeY - 1, 0);
   b.px(rx + hlDx, eyeY - 1, 0);
-  if (dyEye === -1) b.hline(lx + 3, rx - 3, eyeY + 1, 1);
+  if (dyEye === -1) b.hline(lx + 3, rx - 3, eyeY, 1);
 }
 
 export function drawCompactBlinkEyes(b) {

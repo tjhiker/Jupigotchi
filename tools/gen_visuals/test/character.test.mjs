@@ -83,7 +83,8 @@ test('drawCompactBody fits a hollow squircle inside 32×32 with 2 px outline', (
 test('drawCompactGoggleEyes draws bridge on the forward frame', () => {
   const b = makeCompactBmp();
   drawCompactGoggleEyes(b, 0, -1, -1);
-  assert.equal(b.buf[14 * 32 + 16], 1);
+  // Bridge sits at eyeY = COMPACT_FACE_CY - 2 + dyEye = 13, spanning x=14..18.
+  assert.equal(b.buf[13 * 32 + 16], 1);
 });
 
 test('drawCompactSmile and drawCompactFrown each light up the mouth row', () => {
