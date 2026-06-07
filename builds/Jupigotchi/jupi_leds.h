@@ -1,6 +1,7 @@
 #pragma once
 #include <Arduino.h>
 #include "jupi_pins.h"
+#include "jupi_text.h"   // for lrand_range()
 
 namespace jupi {
 
@@ -42,7 +43,7 @@ inline void leds_pattern_patching_step(uint8_t step) {
 // pointer that the function updates.
 inline void leds_pattern_hacking_step(uint8_t* prevIdx) {
   uint8_t next;
-  do { next = random(NUM_LEDS); } while (next == *prevIdx);
+  do { next = (uint8_t)lrand_range(NUM_LEDS); } while (next == *prevIdx);
   leds_all_off();
   led_set(next, true);
   *prevIdx = next;

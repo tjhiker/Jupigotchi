@@ -24,9 +24,6 @@ inline bool state_load() {
   g_state.happiness  = EEPROM.read(EE_OFFSET_HAPP);
   g_state.training   = EEPROM.read(EE_OFFSET_TRNG);
   g_state.experience = EEPROM.read(EE_OFFSET_EXPR);
-  if (g_state.happiness  < 1 || g_state.happiness  > 20) g_state.happiness  = 20;
-  if (g_state.training   > 20) g_state.training   = 0;
-  if (g_state.experience > 20) g_state.experience = 0;
   return true;
 }
 

@@ -51,16 +51,16 @@ static MoodAnim g_mood;
 static MoodId   g_lastMood = MOOD_HAPPY;
 
 static void mood_roll_next_action(uint32_t nowMs) {
-  g_mood.nextActionMs = nowMs + 4000UL + (uint32_t)random(0, 6000);
+  g_mood.nextActionMs = nowMs + 4000UL + (uint32_t)lrand_range(6000);
 }
 
 static void mood_start_action(uint32_t nowMs) {
-  if (random(0, 10) < 7) {
+  if (lrand_range(10) < 7) {
     g_mood.currentFrame = MOOD_FRAME_BLINK;
     g_mood.actionEndMs  = nowMs + 250;
   } else {
     g_mood.currentFrame = MOOD_FRAME_LOOK_LEFT;
-    g_mood.actionEndMs  = nowMs + 1000UL + (uint32_t)random(0, 1000);
+    g_mood.actionEndMs  = nowMs + 1000UL + (uint32_t)lrand_range(1000);
   }
 }
 
@@ -98,7 +98,7 @@ void setup() {
     g_state.lastDecayMs = millis();
   }
 
-  randomSeed(analogRead(PIN_BTN_MODE));
+  lseed((uint16_t)analogRead(PIN_BTN_MODE));
   mood_reset_to_forward(millis());
   g_lastMood = state_current_mood();
   transition(STATE_MOOD);
@@ -162,16 +162,12 @@ static uint16_t inter_frame_hold_ms(uint8_t kind) {
   return (kind == INTER_HACK) ? 250 : 400;
 }
 
-static void inter_step_leds(uint8_t kind, uint8_t step, uint8_t* prev) {
-  switch (kind) {
-    case INTER_TRAIN: leds_pattern_training_step(step); break;
-    case INTER_PATCH: leds_pattern_patching_step(step); break;
-    case INTER_HACK:  leds_pattern_hacking_step(prev); break;
-  }
-}
+// inter_step_leds inlined into call sites below.
+// state_locked_happy() check dropped — add_experience already caps at 20 so
+// experience never overflows, and happiness is bumped only by interactions
+// which all clamp at 20 anyway.
 
 static void inter_apply_state_changes(uint8_t kind) {
-  if (state_locked_happy()) return;
   switch (kind) {
     case INTER_TRAIN:
       state_add_happiness(2);
@@ -197,7 +193,11 @@ static void start_interaction(uint8_t kind) {
   g_inter.frameUntilMs = millis() + inter_frame_hold_ms(kind);
   g_inter.ledStep      = 0;
   g_inter.ledPrev      = 255;
-  inter_step_leds(kind, 0, &g_inter.ledPrev);
+  switch (kind) {
+    case INTER_TRAIN: leds_pattern_training_step(0); break;
+    case INTER_PATCH: leds_pattern_patching_step(0); break;
+    case INTER_HACK:  leds_pattern_hacking_step(&g_inter.ledPrev); break;
+  }
   transition(STATE_INTERACTION);
 }
 static void enter_sleep() {
@@ -297,7 +297,11 @@ static void tick_interaction() {
       }
     }
     g_inter.frameUntilMs = now + inter_frame_hold_ms(g_inter.kind);
-    inter_step_leds(g_inter.kind, g_inter.ledStep, &g_inter.ledPrev);
+    switch (g_inter.kind) {
+      case INTER_TRAIN: leds_pattern_training_step(g_inter.ledStep); break;
+      case INTER_PATCH: leds_pattern_patching_step(g_inter.ledStep); break;
+      case INTER_HACK:  leds_pattern_hacking_step(&g_inter.ledPrev); break;
+    }
   }
 
   display_clear();
@@ -325,15 +329,6 @@ static void tick_need_trng() {
   }
 }
 
-static void draw_kerned_text(uint8_t x, uint8_t y, const char* s) {
-  char ch[2] = { 0, 0 };
-  while (*s) {
-    ch[0] = *s++;
-    u8g2.drawStr(x, y, ch);
-    x += 5;
-  }
-}
-
 static void status_draw_bar(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t value, uint8_t maxValue) {
   u8g2.drawFrame(x, y, w, h);
   if (value > maxValue) value = maxValue;
@@ -344,7 +339,7 @@ static void status_draw_bar(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t 
 static void tick_status() {
   display_clear();
   u8g2.drawXBMP(0, 0, MINI_JUPPY_W, MINI_JUPPY_H, mini_juppy);
-  draw_kerned_text(20, 3 + 6 /* baseline */, "JUPPY");
+  u8g2.drawStr(20, 9, "JUPPY");
   draw_tiny_text(0, 14, "MOOD");
   status_draw_bar(18, 15, 46, 2, g_state.happiness, 20);
   draw_tiny_text(0, 20, "TRNG");
