@@ -188,7 +188,7 @@ static void inter_apply_state_changes(uint8_t kind) {
 
 static void start_interaction(uint8_t kind) {
   g_inter.kind         = kind;
-  g_inter.cyclesLeft   = 2;
+  g_inter.cyclesLeft   = 4;
   g_inter.frame        = 0;
   g_inter.frameUntilMs = millis() + inter_frame_hold_ms(kind);
   g_inter.ledStep      = 0;
