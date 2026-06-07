@@ -312,7 +312,9 @@ static void tick_need_trng() {
   char line[12];
   strcpy(line, "NEED ");
   fmt_u16(line + 5, g_needAmount);
-  draw_centered_text(16, line);
+  uint8_t w = big_text_width(line);
+  uint8_t x = (w < 64) ? (64 - w) / 2 : 0;
+  draw_big_text(x, 11, line);   // y=11..20, vertically centered on 32-tall screen
   display_send();
 
   if (state_elapsed() >= NEED_TRNG_DURATION_MS) {
