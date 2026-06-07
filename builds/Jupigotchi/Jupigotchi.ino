@@ -262,21 +262,19 @@ static void tick_menu() {
   }
 
   const char* name = MENU_LABELS[g_menuIdx];
-  char line[16];
-  char* p = line;
-  *p++ = '<'; *p++ = ' ';
-  strcpy(p, name);
-  p += strlen(name);
-  *p++ = ' '; *p++ = '>'; *p = 0;
 
   display_clear();
-  draw_centered_text(8, line);
+  // Action name in big 6x10 bold font, centered
+  uint8_t w = big_text_width(name);
+  uint8_t x = (w < 64) ? (64 - w) / 2 : 0;
+  draw_big_text(x, 8, name);
+  // Page indicator in small default font
   char page[6];
   page[0] = '1' + g_menuIdx;
   page[1] = '/';
   page[2] = '6';
   page[3] = 0;
-  draw_centered_text(22, page);
+  draw_centered_text(28, page);
   display_send();
 }
 static void tick_interaction() {
@@ -316,9 +314,7 @@ static void tick_need_trng() {
   char line[12];
   strcpy(line, "NEED ");
   fmt_u16(line + 5, g_needAmount);
-  uint8_t w = big_text_width(line);
-  uint8_t x = (w < 64) ? (64 - w) / 2 : 0;
-  draw_big_text(x, 11, line);   // y=11..20, vertically centered on 32-tall screen
+  draw_centered_text(16, line);
   display_send();
 
   if (state_elapsed() >= NEED_TRNG_DURATION_MS) {
