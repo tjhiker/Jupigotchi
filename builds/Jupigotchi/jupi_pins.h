@@ -3,7 +3,7 @@
 
 // OLED (software I2C; U8g2 SW_I2C variant)
 #define PIN_OLED_SDA  PIN_PB1
-#define PIN_OLED_SCL  PIN_PA3
+#define PIN_OLED_SCL  PIN_PB0
 
 // LEDs (active-high)
 #define PIN_LED_L     PIN_PA2   // left
