@@ -3,7 +3,7 @@
 
 namespace jupi {
 
-enum MoodId : uint8_t { MOOD_HAPPY = 0, MOOD_SAD = 1 };
+enum MoodId : uint8_t { MOOD_HAPPY = 0, MOOD_NEUTRAL = 1, MOOD_SAD = 2 };
 
 struct GameState {
   uint8_t  happiness;     // 1..20

@@ -38,12 +38,14 @@ static void tick_confirm_reset();
 
 // ---- Mood animation state (used in setup() + tick_mood()) ----
 
-constexpr uint8_t MOOD_FRAME_FORWARD   = 0;
-constexpr uint8_t MOOD_FRAME_BLINK     = 1;
-constexpr uint8_t MOOD_FRAME_LOOK_LEFT = 2;
+// Idle mood actions: hold the base frame, then occasionally blink (any mood,
+// eye overlay) or bounce (Happy only — swaps in the dedicated bounce frame).
+constexpr uint8_t MOOD_ACT_NONE   = 0;
+constexpr uint8_t MOOD_ACT_BLINK  = 1;
+constexpr uint8_t MOOD_ACT_BOUNCE = 2;
 
 struct MoodAnim {
-  uint8_t  currentFrame;
+  uint8_t  action;
   uint32_t nextActionMs;
   uint32_t actionEndMs;
 };
@@ -54,24 +56,21 @@ static void mood_roll_next_action(uint32_t nowMs) {
   g_mood.nextActionMs = nowMs + 4000UL + (uint32_t)lrand_range(6000);
 }
 
-static void mood_start_action(uint32_t nowMs) {
-  if (lrand_range(10) < 7) {
-    g_mood.currentFrame = MOOD_FRAME_BLINK;
-    g_mood.actionEndMs  = nowMs + 250;
+static void mood_start_action(uint32_t nowMs, MoodId mood) {
+  // ~30% bounce when Happy; everything else (and all other moods) blinks.
+  if (mood == MOOD_HAPPY && lrand_range(10) >= 7) {
+    g_mood.action      = MOOD_ACT_BOUNCE;
+    g_mood.actionEndMs = nowMs + 600;
   } else {
-    g_mood.currentFrame = MOOD_FRAME_LOOK_LEFT;
-    g_mood.actionEndMs  = nowMs + 1000UL + (uint32_t)lrand_range(1000);
+    g_mood.action      = MOOD_ACT_BLINK;
+    g_mood.actionEndMs = nowMs + 250;
   }
 }
 
 static void mood_reset_to_forward(uint32_t nowMs) {
-  g_mood.currentFrame = MOOD_FRAME_FORWARD;
-  g_mood.actionEndMs  = 0;
+  g_mood.action      = MOOD_ACT_NONE;
+  g_mood.actionEndMs = 0;
   mood_roll_next_action(nowMs);
-}
-
-static const uint8_t* mood_frame_ptr(MoodId m, uint8_t idx) {
-  return (m == MOOD_HAPPY) ? happy_frames[idx] : sad_frames[idx];
 }
 
 inline void transition(AppState s) {
@@ -150,12 +149,13 @@ struct InterAnim {
 static InterAnim g_inter;
 
 static const uint8_t* inter_frame_ptr(uint8_t kind, uint8_t idx) {
+  const uint8_t* const* table;
   switch (kind) {
-    case INTER_TRAIN: return train_frames[idx];
-    case INTER_HACK:  return hack_frames[idx];
-    case INTER_PATCH: return patch_frames[idx];
+    case INTER_HACK:  table = hack_frames;  break;
+    case INTER_PATCH: table = patch_frames; break;
+    default:          table = train_frames; break;
   }
-  return train_frames[idx];
+  return (const uint8_t*)pgm_read_ptr(&table[idx]);
 }
 
 static uint16_t inter_frame_hold_ms(uint8_t kind) {
@@ -219,15 +219,26 @@ static void tick_mood() {
     mood_reset_to_forward(now);
   }
 
-  if (g_mood.currentFrame == MOOD_FRAME_FORWARD) {
-    if (now >= g_mood.nextActionMs) mood_start_action(now);
+  if (g_mood.action == MOOD_ACT_NONE) {
+    if (now >= g_mood.nextActionMs) mood_start_action(now, cur);
   } else {
     if (now >= g_mood.actionEndMs) mood_reset_to_forward(now);
   }
 
   display_clear();
-  u8g2.drawXBMP(16, 0, HAPPY_FRAME_W, HAPPY_FRAME_H,
-                mood_frame_ptr(cur, g_mood.currentFrame));
+  const uint8_t* base = (g_mood.action == MOOD_ACT_BOUNCE)
+      ? bounce_frame
+      : (const uint8_t*)pgm_read_ptr(&mood_frames[cur]);
+  draw_frame64(base);
+  if (g_mood.action == MOOD_ACT_BLINK) {
+    // Moods are inverted (lit field): fill the eye box lit, then stamp the
+    // blink arcs dark so the eyes read as closed.
+    u8g2.setDrawColor(1);
+    u8g2.drawBox(BLINK_X, BLINK_Y, BLINK_W, BLINK_H);
+    u8g2.setDrawColor(0);
+    u8g2.drawXBMP(BLINK_X, BLINK_Y, BLINK_W, BLINK_H, blink_bits);
+    u8g2.setDrawColor(1);
+  }
   display_send();
 
   if (buttons_pressed(BTN_IDX_MODE)) transition(STATE_MENU);
@@ -303,8 +314,7 @@ static void tick_interaction() {
   }
 
   display_clear();
-  u8g2.drawXBMP(0, 0, INTERACTION_FRAME_W, INTERACTION_FRAME_H,
-                inter_frame_ptr(g_inter.kind, g_inter.frame));
+  draw_frame64(inter_frame_ptr(g_inter.kind, g_inter.frame));
   display_send();
 }
 constexpr uint32_t NEED_TRNG_DURATION_MS = 1500;
@@ -325,23 +335,20 @@ static void tick_need_trng() {
   }
 }
 
-static void status_draw_bar(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t value, uint8_t maxValue) {
-  u8g2.drawFrame(x, y, w, h);
-  if (value > maxValue) value = maxValue;
-  uint8_t fill = (uint16_t)(w - 2) * value / maxValue;
-  if (fill > 0) u8g2.drawBox(x + 1, y + 1, fill, h - 2);
+// Fill one bar inside the Status card's outline.  Inner region (from the art):
+// x=21, width 41, height 3.  Bars at y=15 (MOOD), 21 (EXP), 27 (SKILL).
+static void status_fill(uint8_t y, uint8_t value) {
+  if (value > 20) value = 20;
+  uint8_t fill = (uint8_t)(((uint16_t)41 * value + 10) / 20);
+  if (fill) u8g2.drawBox(21, y, fill, 3);
 }
 
 static void tick_status() {
   display_clear();
-  u8g2.drawXBMP(0, 0, MINI_JUPPY_W, MINI_JUPPY_H, mini_juppy);
-  u8g2.drawStr(20, 9, "JUPPY");
-  draw_tiny_text(0, 14, "MOOD");
-  status_draw_bar(18, 15, 46, 2, g_state.happiness, 20);
-  draw_tiny_text(0, 20, "TRNG");
-  status_draw_bar(18, 21, 46, 2, g_state.training, 20);
-  draw_tiny_text(0, 26, "EXPR");
-  status_draw_bar(18, 27, 46, 3, g_state.experience, 20);
+  draw_frame64(status_card);
+  status_fill(15, g_state.happiness);   // MOOD
+  status_fill(21, g_state.experience);  // EXP
+  status_fill(27, g_state.training);    // SKILL
   display_send();
 
   if (buttons_pressed(BTN_IDX_SELECT)) { transition(STATE_MOOD); return; }

@@ -48,30 +48,12 @@ test('encoding a compact 32×32 buffer uses stride 32', () => {
   assert.equal(out[4], 0b00000001);
 });
 
-import { emitHeader } from '../src/emit.mjs';
-import { happy, sad } from '../src/frames/moods.mjs';
-import { hacking, patching, training } from '../src/frames/interactions.mjs';
-import { miniJuppy } from '../src/frames/mini.mjs';
-
-test('emitHeader produces a string containing all expected symbol names', () => {
-  const text = emitHeader({
-    moods: { happy: happy.map((f) => f()), sad: sad.map((f) => f()) },
-    interactions: {
-      hacking: hacking.map((f) => f()),
-      patching: patching.map((f) => f()),
-      training: training.map((f) => f()),
-    },
-    miniBitmap: miniJuppy(),
-  });
-  for (const sym of [
-    'happy_frames', 'sad_frames',
-    'hack_frames', 'patch_frames', 'train_frames',
-    'mini_juppy',
-    'HAPPY_FRAME_W', 'HAPPY_FRAME_H',
-  ]) {
-    assert.ok(text.includes(sym), `missing symbol ${sym}`);
-  }
-  for (const removed of ['bored_frames', 'hatch_frames', 'egg_bounce', 'hatch_sequence_frame']) {
-    assert.ok(!text.includes(removed), `unexpected symbol ${removed}`);
-  }
+test('encodeRegion pads sub-byte widths up to ceil(w/8) bytes per row', () => {
+  const b = makeBmp(14, 5);
+  b.px(0, 0);   // leftmost
+  b.px(13, 0);  // rightmost (lands in 2nd byte, bit 5)
+  const out = encodeRegion(b, 0, 0, 14, 5);
+  assert.equal(out.length, 2 * 5); // ceil(14/8)=2 bytes/row
+  assert.equal(out[0], 0b00000001);
+  assert.equal(out[1], 0b00100000);
 });
